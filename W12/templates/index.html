@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ profile.name }}｜個人介紹</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="profile">
+        <header class="intro">
+            <p class="label">個人介紹</p>
+            <h1>{{ profile.name }}</h1>
+            <p>{{ profile.bio }}</p>
+        </header>
+        <section class="skills" aria-labelledby="skills-title">
+            <h2 id="skills-title">正在學習</h2>
+            <ul>
+                {% for skill in profile.skills %}
+                    <li>{{ skill }}</li>
+                {% endfor %}
+            </ul>
+        </section>
+        <section class="project" aria-labelledby="project-title">
+            <h2 id="project-title">{{ profile.project_name }}</h2>
+            <p>{{ profile.project_description }}</p>
+            <a href="{{ profile.portfolio_url }}">瀏覽我的課程作品集 <span aria-hidden="true">↗</span></a>
+        </section>
+    </main>
+</body>
+</html>

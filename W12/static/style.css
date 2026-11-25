@@ -1,0 +1,82 @@
+:root {
+    color: #302522;
+    background: #fff6e9;
+    font-family: system-ui, "PingFang TC", "Microsoft JhengHei", sans-serif;
+    line-height: 1.7;
+}
+
+body {
+    margin: 0;
+    padding: clamp(1rem, 6vw, 5rem) 1rem;
+}
+
+.profile {
+    max-width: 42rem;
+    margin: 0 auto;
+    overflow: hidden;
+    background: #fffdf8;
+    border: 1px solid #ddb5a6;
+    border-radius: 1.5rem;
+    box-shadow: 0 1rem 3rem #682c1615;
+}
+
+.profile > * {
+    padding: clamp(1.25rem, 5vw, 2.75rem);
+}
+
+.intro {
+    background: #f9ded2;
+    border-bottom: 1px solid #ddb5a6;
+}
+
+.label {
+    margin: 0;
+    color: #773627;
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+}
+
+h1 {
+    margin: 0.25rem 0 0.75rem;
+    font: 700 clamp(2.75rem, 10vw, 5.25rem)/1 Georgia, serif;
+    letter-spacing: -0.055em;
+}
+
+h2 {
+    margin: 0 0 0.65rem;
+    font-size: 1.25rem;
+}
+
+p {
+    margin: 0;
+}
+
+.skills ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.skills li {
+    padding: 0.2rem 0.75rem;
+    color: #703b2c;
+    background: #f7e9dd;
+    border-radius: 1rem;
+    font-size: 0.875rem;
+}
+
+.project {
+    border-top: 1px solid #ecd5c9;
+}
+
+.project a {
+    display: inline-block;
+    margin-top: 1rem;
+    color: #8c3027;
+    font-weight: 700;
+    text-underline-offset: 0.2em;
+}

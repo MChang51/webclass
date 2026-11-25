@@ -336,9 +336,9 @@
             ctx.lineWidth = 1;
             ctx.stroke();
 
-            // 60 tick marks
+            // 60 tick marks 
             for (var i = 0; i < 60; i++) {
-                var angle = i * (Math.PI / 30);
+                var angle = i * (Math.PI / 30); // 每60個劃一條線
                 ctx.save();
                 ctx.rotate(angle);
                 ctx.beginPath();
