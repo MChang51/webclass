@@ -1,0 +1,79 @@
+{% extends "hotel_booking_base.html" %}
+{% block title %}Search bookings{% endblock %}
+{% block content %}
+    <h1>Search bookings</h1>
+    <p class="intro">Filter by booking ID, guest name, or stay dates.</p>
+
+    <form class="panel admin-form" method="get" action="{{ url_for('admin') }}">
+        <div class="admin-fields">
+            <div class="field">
+                <label for="booking_id">Booking ID</label>
+                <input id="booking_id" name="booking_id" type="text" inputmode="numeric" pattern="[0-9]+"
+                       value="{{ filters.booking_id }}">
+            </div>
+            <div class="field">
+                <label for="guest_name">Guest name</label>
+                <input id="guest_name" name="guest_name" value="{{ filters.guest_name }}">
+            </div>
+            <div class="field">
+                <label for="start_date">Start date</label>
+                <input id="start_date" name="start_date" type="date" value="{{ filters.start_date }}"
+                       aria-describedby="date-help">
+            </div>
+            <div class="field">
+                <label for="end_date">End date</label>
+                <input id="end_date" name="end_date" type="date" value="{{ filters.end_date }}"
+                       aria-describedby="date-help">
+            </div>
+        </div>
+        <p id="date-help" class="hint">Date filters match any night of the stay within the selected range.</p>
+        <div class="form-actions">
+            <button type="submit">Search</button>
+            {% if request.args %}
+                <a href="{{ url_for('admin') }}">Clear filters</a>
+            {% endif %}
+        </div>
+    </form>
+
+    {% if error %}
+        <div class="notice notice-warning" role="alert">{{ error }}</div>
+    {% elif bookings is defined %}
+        <section class="results" aria-labelledby="result-title">
+            <h2 id="result-title">Search results <span class="result-count">{{ bookings | length }}</span></h2>
+            {% if bookings %}
+                <div class="panel table-scroll" tabindex="0" role="region" aria-labelledby="result-title">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">Booking ID</th>
+                                <th scope="col">Room number</th>
+                                <th scope="col">Guest name</th>
+                                <th scope="col">Contact info</th>
+                                <th scope="col">Check-in date</th>
+                                <th scope="col">Check-out date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for booking in bookings %}
+                                <tr>
+                                    <th scope="row">{{ booking.book_id }}</th>
+                                    <td>{{ booking.room_numbers | join(', ') or 'Unassigned' }}</td>
+                                    <td>{{ booking.booker_name }}</td>
+                                    <td>
+                                        {% if booking.booker_email %}<span>{{ booking.booker_email }}</span>{% endif %}
+                                        {% if booking.booker_phone %}<span>{{ booking.booker_phone }}</span>{% endif %}
+                                        {% if not booking.booker_email and not booking.booker_phone %}—{% endif %}
+                                    </td>
+                                    <td class="date-cell">{{ booking.check_in_date }}</td>
+                                    <td class="date-cell">{{ booking.check_out_date }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="notice">No bookings match your search.</p>
+            {% endif %}
+        </section>
+    {% endif %}
+{% endblock %}

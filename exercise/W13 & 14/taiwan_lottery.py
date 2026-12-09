@@ -60,11 +60,11 @@ def index():
                 cache_expires_at = monotonic() + CACHE_SECONDS
         except (requests.RequestException, KeyError, TypeError, ValueError) as error:
             app.logger.warning("Unable to load Power Lotto results: %s", error)
-            return render_template("exercise_20.html", draw=None), 503
+            return render_template("taiwan_lottery.html", draw=None), 503
 
         draw = cached_draw
 
-    return render_template("exercise_20.html", draw=draw)
+    return render_template("taiwan_lottery.html", draw=draw)
 
 
 if __name__ == "__main__":

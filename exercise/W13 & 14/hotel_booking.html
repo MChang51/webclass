@@ -1,0 +1,56 @@
+{% extends "hotel_booking_base.html" %}
+{% block title %}Check your booking{% endblock %}
+{% block main_class %}guest-page{% endblock %}
+{% block content %}
+    <h1>Check your booking</h1>
+    <p class="intro">Enter your booking ID to see your room and stay dates.</p>
+
+    <form class="panel guest-form" method="get" action="{{ url_for('index') }}">
+        <div class="field">
+            <label for="booking_id">Booking ID</label>
+            <input id="booking_id" name="booking_id" type="text" inputmode="numeric" pattern="[0-9]+"
+                   value="{{ booking_id | default('') }}" required>
+        </div>
+        <button type="submit">Check booking</button>
+    </form>
+
+    {% if error %}
+        <div class="notice notice-warning" role="alert">{{ error }}</div>
+    {% elif booking %}
+        <section class="panel booking-result" aria-labelledby="result-title">
+            <h2 id="result-title">Booking found</h2>
+            <dl class="booking-summary">
+                <div>
+                    <dt>Room number</dt>
+                    <dd>{{ booking.room_numbers | join(', ') or 'Unassigned' }}</dd>
+                </div>
+                <div>
+                    <dt>Check-in date</dt>
+                    <dd>{{ booking.check_in_date }}</dd>
+                </div>
+                <div>
+                    <dt>Check-out date</dt>
+                    <dd>{{ booking.check_out_date }}</dd>
+                </div>
+            </dl>
+            <details>
+                <summary>View booking details</summary>
+                <dl class="booking-summary">
+                    <div>
+                        <dt>Booking ID</dt>
+                        <dd>{{ booking.book_id }}</dd>
+                    </div>
+                    <div>
+                        <dt>Nights</dt>
+                        <dd>{{ (booking.check_out_date - booking.check_in_date).days }}</dd>
+                    </div>
+                </dl>
+            </details>
+        </section>
+    {% elif booking_id is defined %}
+        <section class="notice notice-warning" aria-labelledby="result-title">
+            <h2 id="result-title">Booking not found</h2>
+            <p>Check your booking ID and try again.</p>
+        </section>
+    {% endif %}
+{% endblock %}
