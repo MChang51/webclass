@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, "PingFang TC", "Microsoft JhengHei", sans-serif;
+      color: #182622;
+      background: #fff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100svh;
+      background: #fff;
+    }
+
+    main {
+      width: min(100% - 3rem, 68rem, max(42rem, (100svh - 15.75rem) * 2.12));
+      margin: auto;
+      padding-block: clamp(1.5rem, 5vh, 4rem) 2rem;
+    }
+
+    header { margin-bottom: clamp(1rem, 2.8vh, 1.65rem); }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.9rem, 4.7vw, 3.15rem);
+      line-height: 1.15;
+      font-weight: 650;
+      letter-spacing: .08em;
+    }
+
+    .scene {
+      position: relative;
+      overflow: hidden;
+      aspect-ratio: 2.12;
+      border-radius: 1.1rem;
+      background: #f4cbad;
+      box-shadow: 0 1.25rem 3.5rem #0005;
+    }
+
+    .scene canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .controls {
+      display: flex;
+      align-items: end;
+      flex-wrap: wrap;
+      gap: 1rem 1.25rem;
+      margin-top: 1.05rem;
+    }
+
+    .direction-pad {
+      display: grid;
+      grid-template-columns: repeat(3, 2.75rem);
+      gap: .32rem;
+    }
+
+    [data-direction="ArrowUp"] { grid-column: 2; }
+    [data-direction="ArrowLeft"] { grid-column: 1; }
+
+    button {
+      min-height: 2.75rem;
+      border: 1px solid #42545d;
+      border-radius: .55rem;
+      background: #1b242b;
+      color: #edf3f3;
+      font: inherit;
+      cursor: pointer;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    button:hover { background: #293841; }
+    button:focus-visible { outline: 2px solid #3d655e; outline-offset: 3px; }
+
+    .direction-pad button {
+      padding: 0;
+      font-size: 1.2rem;
+      line-height: 1;
+    }
+
+    .direction-pad button.is-pressed {
+      background: #6aa298;
+      border-color: #b5e3de;
+      color: #101c20;
+    }
+
+    #time-toggle {
+      padding-inline: .75rem;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    #time-toggle[aria-pressed="true"] { background: #293150; }
+
+    #time-icon {
+      margin-right: .3rem;
+      color: #f7db9c;
+    }
+
+    @media (max-width: 42rem) {
+      main { width: calc(100% - 2rem); }
+      .scene { aspect-ratio: 1.55; border-radius: .85rem; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="scene" aria-label="森林飛行遊戲畫面">
+      <canvas id="forest" aria-hidden="true"></canvas>
+      <canvas id="flight" aria-label="小鳥在森林中飛行">
+        此遊戲需要支援 Canvas 的瀏覽器。
+      </canvas>
+    </section>
+
+    <div class="controls">
+      <div class="direction-pad" role="group" aria-label="飛行方向">
+        <button type="button" data-direction="ArrowUp" aria-label="向上飛">↑</button>
+        <button type="button" data-direction="ArrowLeft" aria-label="向左飛">←</button>
+        <button type="button" data-direction="ArrowDown" aria-label="向下飛">↓</button>
+        <button type="button" data-direction="ArrowRight" aria-label="向右飛">→</button>
+      </div>
+
+      <button id="time-toggle" type="button" aria-label="夜晚模式" aria-pressed="false">
+        <span id="time-icon" aria-hidden="true">☀</span>
+        <span id="time-label" aria-hidden="true">白天</span>
+      </button>
+
+    </div>
+  </main>
+
+  <script>
+    const forest = document.querySelector("#forest");
+    const flight = document.querySelector("#flight");
+    const landscape = forest.getContext("2d");
+    const drawing = flight.getContext("2d");
+    const timeToggle = document.querySelector("#time-toggle");
+    const timeIcon = document.querySelector("#time-icon");
+    const timeLabel = document.querySelector("#time-label");
+    const buttons = new Map(
+      [...document.querySelectorAll("[data-direction]")].map(button => [button.dataset.direction, button])
+    );
+
+    const palettes = {
+      day: {
+        sky: ["#e7a591", "#ffdaab"],
+        light: "#fff0c5",
+        hills: ["#a88191", "#7d8b89"],
+        woods: ["#607f75", "#3d655e", "#264943"],
+        ground: "#203d39",
+        field: "#35594e"
+      },
+      night: {
+        sky: ["#151837", "#50466e"],
+        light: "#f2e9da",
+        hills: ["#5c557d", "#44496e"],
+        woods: ["#424d71", "#2d3c55", "#233045"],
+        ground: "#192438",
+        field: "#27354b"
+      }
+    };
+
+    const stars = [
+      [.068, .18], [.12, .33], [.183, .12], [.236, .23], [.29, .085],
+      [.334, .3], [.394, .17], [.462, .265], [.512, .07], [.583, .18],
+      [.635, .095], [.692, .28], [.735, .105], [.835, .12], [.877, .31],
+      [.918, .205], [.962, .1]
+    ];
+
+    const skyTile = document.createElement("canvas");
+    // Each speed is measured in scene widths per second, from far to near.
+    const layers = [.032, .075, .14].map(speed => ({
+      speed,
+      offset: 0,
+      tile: document.createElement("canvas")
+    }));
+
+    const bird = { x: 0, y: 0, facing: 1, scale: 1 };
+    const notes = [];
+    const noteSymbols = ["♪", "♫", "♩"];
+    const keys = new Set();
+    const pointers = new Map();
+    const focusedKeys = new Map();
+    let width = 0;
+    let height = 0;
+    let night = false;
+    let lastFrame = 0;
+    let timeToNote = 0;
+    let wingTime = 0;
+    let noteIndex = 0;
+
+    function polygon(context, points, color) {
+      context.beginPath();
+      context.moveTo(...points[0]);
+      for (const point of points.slice(1)) context.lineTo(...point);
+      context.closePath();
+      context.fillStyle = color;
+      context.fill();
+    }
+
+    function circle(context, x, y, radius, color) {
+      context.beginPath();
+      context.arc(x, y, radius, 0, Math.PI * 2);
+      context.fillStyle = color;
+      context.fill();
+    }
+
+    function drawTrees(context, base, count, minHeight, maxHeight, color, seed) {
+      const gap = width / count;
+      const overlap = Math.ceil(height * maxHeight * .32 / gap) + 1;
+      context.fillStyle = color;
+      context.fillRect(0, Math.floor(base), width, height - Math.floor(base));
+      for (let index = -overlap; index < count + overlap; index++) {
+        const tree = (index % count + count) % count;
+        const variation = (Math.sin(tree * 73.42 + seed) + 1) / 2;
+        const x = gap * (index + .15 + variation * .67);
+        const size = height * (minHeight + variation * (maxHeight - minHeight));
+        const half = size * .32;
+        const top = base - size;
+
+        polygon(context, [
+          [x, top], [x + half * .58, top + size * .48],
+          [x + half * .31, top + size * .45], [x + half * .84, top + size * .75],
+          [x + half * .54, top + size * .71], [x + half, base],
+          [x - half, base], [x - half * .54, top + size * .71],
+          [x - half * .84, top + size * .75], [x - half * .31, top + size * .45],
+          [x - half * .58, top + size * .48]
+        ], color);
+      }
+    }
+
+    function drawSky(context, palette) {
+      const sky = context.createLinearGradient(0, 0, 0, height);
+      sky.addColorStop(0, palette.sky[0]);
+      sky.addColorStop(.82, palette.sky[1]);
+      context.fillStyle = sky;
+      context.fillRect(0, 0, width, height);
+
+      if (night) {
+        stars.forEach(([x, y], index) => {
+          circle(context, x * width, y * height, index % 4 === 0 ? 1.65 : 1, "#f4e9d6c9");
+        });
+      }
+
+      const lightX = width * .78;
+      const lightY = height * .24;
+      const radius = height * (night ? .085 : .105);
+      const halo = context.createRadialGradient(lightX, lightY, radius * .75, lightX, lightY, radius * 1.65);
+      halo.addColorStop(0, night ? "#e8ddff52" : "#fff1c557");
+      halo.addColorStop(1, "#ffffff00");
+      circle(context, lightX, lightY, radius * 1.65, halo);
+      circle(context, lightX, lightY, radius, palette.light);
+    }
+
+    function drawRidge(context, points, color) {
+      polygon(context, points.map(([x, y]) => [x * width, y * height]), color);
+    }
+
+    function drawForest() {
+      const palette = night ? palettes.night : palettes.day;
+      const [sky, far, middle, near] = [skyTile, ...layers.map(layer => layer.tile)].map(tile => {
+        tile.width = forest.width;
+        tile.height = forest.height;
+        const context = tile.getContext("2d");
+        context.scale(tile.width / width, tile.height / height);
+        return context;
+      });
+
+      drawSky(sky, palette);
+      drawRidge(far, [
+        [0, .62], [.17, .31], [.37, .61], [.48, .66], [.62, .37],
+        [.78, .62], [.91, .48], [1, .62], [1, 1], [0, 1]
+      ], palette.hills[0]);
+      drawRidge(middle, [
+        [0, .64], [.09, .57], [.2, .55], [.34, .68], [.45, .55],
+        [.52, .51], [.68, .65], [.83, .54], [1, .64], [1, 1], [0, 1]
+      ], palette.hills[1]);
+
+      drawTrees(middle, height * .79, 34, .08, .19, palette.woods[0], 2);
+      drawTrees(middle, height * .9, 24, .12, .25, palette.woods[1], 9);
+      drawTrees(near, height * .99, 16, .15, .31, palette.woods[2], 16);
+
+      drawRidge(near, [[0, .93], [.18, .88], [.44, .97], [.73, .91], [1, .93], [1, 1], [0, 1]], palette.ground);
+      drawRidge(near, [[.18, .99], [.34, .955], [.52, .963], [.7, .94], [.61, .969], [.46, .98], [.37, 1], [.19, 1]], palette.field);
+      paintLayers();
+    }
+
+    function paintLayers() {
+      landscape.drawImage(skyTile, 0, 0);
+      for (const {tile, offset} of layers) {
+        const x = Math.floor(offset * forest.width);
+        landscape.drawImage(tile, -x, 0);
+        if (x) landscape.drawImage(tile, forest.width - x, 0);
+      }
+    }
+
+    function scrollLayers(delta) {
+      for (const layer of layers) {
+        layer.offset = (layer.offset + delta * layer.speed) % 1;
+      }
+      paintLayers();
+    }
+
+    function drawBird(moving, pitch) {
+      drawing.save();
+      drawing.translate(bird.x, bird.y);
+      drawing.scale(bird.scale * bird.facing, bird.scale);
+      drawing.rotate(pitch);
+      drawing.shadowColor = "#19232b55";
+      drawing.shadowBlur = 9;
+
+      polygon(drawing, [[-14, 2], [-34, -2], [-29, 7], [-34, 13], [-12, 9]], "#314d61");
+
+      drawing.fillStyle = "#e78a61";
+      drawing.beginPath();
+      drawing.ellipse(0, 0, 21, 13, -.18, 0, Math.PI * 2);
+      drawing.fill();
+      drawing.shadowBlur = 0;
+
+      drawing.fillStyle = "#ffe1a4";
+      drawing.beginPath();
+      drawing.ellipse(7, 4, 13, 8, -.25, 0, Math.PI * 2);
+      drawing.fill();
+
+      circle(drawing, 13, -7, 12, "#f4a36e");
+      polygon(drawing, [[22, -8], [34, -4], [22, 0]], "#ffe5a5");
+      circle(drawing, 17.5, -8.5, 2.2, "#24303d");
+      circle(drawing, 18.15, -9.1, .7, "#fff9e9");
+
+      drawing.save();
+      drawing.translate(-3, -2);
+      drawing.scale(1, moving ? .82 + Math.sin(wingTime * 27) * .72 : .68);
+      polygon(drawing, [[4, 6], [-7, 9], [-20, 2], [-26, -13], [-15, -9], [-8, -5]], "#527789");
+      polygon(drawing, [[1, 4], [-10, 5], [-22, -10], [-14, -7], [-5, -2]], "#9cc8c6");
+      drawing.restore();
+      drawing.restore();
+    }
+
+    function clamp(value, minimum, maximum) {
+      return Math.max(minimum, Math.min(value, maximum));
+    }
+
+    function resizeScene() {
+      const bounds = flight.getBoundingClientRect();
+      bird.x = width ? bird.x / width * bounds.width : bounds.width * .33;
+      bird.y = height ? bird.y / height * bounds.height : bounds.height * .43;
+      width = bounds.width;
+      height = bounds.height;
+      bird.scale = clamp(width / 760, .76, 1.18);
+      const margin = 39 * bird.scale;
+      bird.x = clamp(bird.x, margin, width - margin);
+      bird.y = clamp(bird.y, 24, height - 24);
+      notes.length = 0;
+      const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+      for (const canvas of [forest, flight]) {
+        canvas.width = Math.round(width * pixelRatio);
+        canvas.height = Math.round(height * pixelRatio);
+      }
+      drawing.setTransform(flight.width / width, 0, 0, flight.height / height, 0, 0);
+      drawForest();
+    }
+
+    function pressed(direction) {
+      return keys.has(direction) ||
+        [...pointers.values()].includes(direction) ||
+        [...focusedKeys.values()].includes(direction);
+    }
+
+    function syncControls() {
+      for (const [direction, button] of buttons) {
+        button.classList.toggle("is-pressed", pressed(direction));
+      }
+    }
+
+    function releasePointer(event) {
+      pointers.delete(event.pointerId);
+      syncControls();
+    }
+
+    for (const [direction, button] of buttons) {
+      button.addEventListener("pointerdown", event => {
+        if (event.button !== 0) return;
+        button.setPointerCapture(event.pointerId);
+        pointers.set(event.pointerId, direction);
+        syncControls();
+      });
+
+      for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+        button.addEventListener(type, releasePointer);
+      }
+
+      button.addEventListener("keydown", event => {
+        if (event.key !== " " && event.key !== "Enter") return;
+        event.preventDefault();
+        focusedKeys.set(event.key, direction);
+        syncControls();
+      });
+
+      button.addEventListener("blur", () => {
+        for (const [key, heldDirection] of focusedKeys) {
+          if (heldDirection === direction) focusedKeys.delete(key);
+        }
+        syncControls();
+      });
+    }
+
+    window.addEventListener("keydown", event => {
+      if (!buttons.has(event.key) || event.altKey || event.metaKey || event.ctrlKey) return;
+      event.preventDefault();
+      keys.add(event.key);
+      syncControls();
+    });
+
+    window.addEventListener("keyup", event => {
+      const releasedDirection = keys.delete(event.key);
+      if (focusedKeys.delete(event.key) || releasedDirection) {
+        event.preventDefault();
+        syncControls();
+      }
+    });
+
+    function clearInput() {
+      keys.clear();
+      pointers.clear();
+      focusedKeys.clear();
+      syncControls();
+    }
+
+    window.addEventListener("blur", clearInput);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) clearInput();
+    });
+
+    timeToggle.addEventListener("click", () => {
+      night = !night;
+      timeToggle.setAttribute("aria-pressed", String(night));
+      timeIcon.textContent = night ? "☾" : "☀";
+      timeLabel.textContent = night ? "夜晚" : "白天";
+      drawForest();
+    });
+
+    function drawNotes(delta) {
+      drawing.save();
+      drawing.textAlign = "center";
+      drawing.textBaseline = "middle";
+      drawing.lineWidth = 3;
+      drawing.lineJoin = "round";
+      drawing.strokeStyle = "#304555";
+      drawing.fillStyle = "#fff1b7";
+      drawing.font = "bold 24px system-ui, sans-serif";
+
+      for (const note of notes) {
+        note.age += delta;
+        drawing.globalAlpha = Math.max(0, 1 - note.age / .72);
+        const x = note.x - note.facing * note.age * 21;
+        const y = note.y - note.age * 29;
+        drawing.strokeText(note.symbol, x, y);
+        drawing.fillText(note.symbol, x, y);
+      }
+      drawing.restore();
+
+      while (notes.length && notes[0].age >= .72) notes.shift();
+    }
+
+    function animate(time) {
+      const delta = lastFrame ? Math.min((time - lastFrame) / 1000, .032) : 0;
+      lastFrame = time;
+      scrollLayers(delta);
+      const horizontal = Number(pressed("ArrowRight")) - Number(pressed("ArrowLeft"));
+      const vertical = Number(pressed("ArrowDown")) - Number(pressed("ArrowUp"));
+      const directionLength = Math.hypot(horizontal, vertical) || 1;
+      const speed = clamp(width * .31, 155, 340);
+      const margin = 39 * bird.scale;
+      const x = clamp(bird.x + horizontal / directionLength * speed * delta, margin, width - margin);
+      const y = clamp(bird.y + vertical / directionLength * speed * delta, 24, height - 24);
+      const moving = x !== bird.x || y !== bird.y;
+      bird.x = x;
+      bird.y = y;
+      if (horizontal) bird.facing = horizontal;
+
+      drawing.clearRect(0, 0, width, height);
+      if (moving) {
+        wingTime += delta;
+        timeToNote -= delta;
+        if (timeToNote <= 0) {
+          notes.push({
+            x: bird.x - bird.facing * 34,
+            y: bird.y - 8,
+            facing: bird.facing,
+            age: 0,
+            symbol: noteSymbols[noteIndex++ % noteSymbols.length]
+          });
+          timeToNote = .115;
+        }
+        drawNotes(delta);
+      } else {
+        notes.length = 0;
+        timeToNote = 0;
+        wingTime = 0;
+      }
+
+      drawBird(moving, moving ? vertical * .2 : 0);
+      requestAnimationFrame(animate);
+    }
+
+    resizeScene();
+    new ResizeObserver(resizeScene).observe(flight);
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>威力彩｜最新開獎結果</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, "PingFang TC", "Microsoft JhengHei", sans-serif;
+      color: #192d2b;
+      background: #eff4ef;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: clamp(1rem, 6vw, 4rem) 1rem;
+    }
+
+    main {
+      width: min(100%, 44rem);
+      margin: auto;
+    }
+
+    header {
+      padding: clamp(1.25rem, 5vw, 2.5rem);
+      background: #193b35;
+      color: #fff;
+      border-radius: 1.25rem 1.25rem 0 0;
+    }
+
+    header p {
+      margin: 0 0 0.4rem;
+      color: #bce4d5;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2.25rem, 7vw, 3.5rem);
+      line-height: 1.2;
+    }
+
+    .result {
+      padding: clamp(1.25rem, 5vw, 2.5rem);
+      background: #fff;
+      border: 1px solid #dce7e0;
+      border-top: 0;
+      border-radius: 0 0 1.25rem 1.25rem;
+    }
+
+    dl {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem 2.5rem;
+      margin: 0;
+      padding-bottom: 1.25rem;
+      border-bottom: 1px solid #dce7e0;
+    }
+
+    dt, footer { color: #526763; }
+    dd { margin: 0.25rem 0 0; }
+
+    h2 {
+      margin: 1.4rem 0 0.6rem;
+      font-size: 1rem;
+    }
+
+    .balls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .ball {
+      display: grid;
+      place-items: center;
+      width: clamp(2.55rem, 9vw, 3.5rem);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: #daeee6;
+      color: #164c3f;
+      font-size: 1.25rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ball--second {
+      background: #ffe0d3;
+      color: #7c3223;
+    }
+
+    .error h2 { margin-top: 0; }
+
+    footer {
+      margin-top: 1.25rem;
+      font-size: 0.875rem;
+    }
+
+    a { color: #21594c; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p>台灣彩券 · 最新開獎結果</p>
+      <h1>威力彩</h1>
+    </header>
+
+    <div class="result">
+      {% if draw %}
+      <dl>
+        <div>
+          <dt>開獎期別</dt>
+          <dd>第 {{ draw.period }} 期</dd>
+        </div>
+        <div>
+          <dt>開獎日期</dt>
+          <dd><time datetime="{{ draw.date }}">{{ draw.date }}</time></dd>
+        </div>
+      </dl>
+
+      <section aria-labelledby="first-area">
+        <h2 id="first-area">第一區</h2>
+        <ul class="balls" role="list">
+          {% for number in draw.first_area %}
+          <li class="ball">{{ number }}</li>
+          {% endfor %}
+        </ul>
+      </section>
+
+      <section aria-labelledby="second-area">
+        <h2 id="second-area">第二區</h2>
+        <div class="ball ball--second">{{ draw.second_area }}</div>
+      </section>
+      {% else %}
+      <section class="error" aria-labelledby="error-title">
+        <h2 id="error-title">暫時無法取得開獎結果</h2>
+        <p>請稍後重新整理頁面。</p>
+      </section>
+      {% endif %}
+    </div>
+
+    <footer>
+      資料來源為<a href="https://www.taiwanlottery.com/lotto/lotto_lastest_result/">台灣彩券最新開獎結果</a>。
+    </footer>
+  </main>
+</body>
+</html>
