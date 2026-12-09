@@ -1,0 +1,33 @@
+{% extends "hotel_booking_base.html" %}
+{% block title %}Book a room{% endblock %}
+{% block main_class %}guest-page{% endblock %}
+{% block content %}
+    <h1>Book a room</h1>
+    <p class="intro">Choose a room and enter your stay dates and contact information.</p>
+
+    {% if error %}
+        <p class="notice notice-warning" role="alert">{{ error }}</p>
+    {% else %}
+        <form class="panel reservation-form" method="post" action="{{ url_for('create_booking') }}">
+            {{ form.hidden_tag() }}
+            {% if form.csrf_token.errors %}
+                <p class="field-error" role="alert">This form expired. Reload the page and submit it again.</p>
+            {% endif %}
+
+            {% for field in (form.guest_name, form.room_number, form.check_in_date, form.check_out_date, form.contact_info) %}
+                <div class="field">
+                    {{ field.label }}
+                    {% if field.errors %}
+                        {{ field(aria_invalid="true", aria_describedby=field.id ~ "-errors") }}
+                        <ul class="field-error" id="{{ field.id }}-errors">
+                            {% for message in field.errors %}<li>{{ message }}</li>{% endfor %}
+                        </ul>
+                    {% else %}
+                        {{ field() }}
+                    {% endif %}
+                </div>
+            {% endfor %}
+            <button type="submit">{{ form.submit.label.text }}</button>
+        </form>
+    {% endif %}
+{% endblock %}

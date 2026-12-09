@@ -8,7 +8,7 @@
         <div class="admin-fields">
             <div class="field">
                 <label for="booking_id">Booking ID</label>
-                <input id="booking_id" name="booking_id" type="text" inputmode="numeric" pattern="[0-9]+"
+                <input id="booking_id" name="booking_id" type="text" placeholder="13 or B-1"
                        value="{{ filters.booking_id }}">
             </div>
             <div class="field">
@@ -60,9 +60,9 @@
                                     <td>{{ booking.room_numbers | join(', ') or 'Unassigned' }}</td>
                                     <td>{{ booking.booker_name }}</td>
                                     <td>
-                                        {% if booking.booker_email %}<span>{{ booking.booker_email }}</span>{% endif %}
-                                        {% if booking.booker_phone %}<span>{{ booking.booker_phone }}</span>{% endif %}
-                                        {% if not booking.booker_email and not booking.booker_phone %}—{% endif %}
+                                        {% for contact in booking.contacts if contact %}
+                                            <span>{{ contact }}</span>
+                                        {% else %}—{% endfor %}
                                     </td>
                                     <td class="date-cell">{{ booking.check_in_date }}</td>
                                     <td class="date-cell">{{ booking.check_out_date }}</td>

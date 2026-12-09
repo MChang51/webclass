@@ -105,9 +105,9 @@ h2 {
 .guest-form .field { flex: 1 1 220px; }
 label, dt { font-size: .875rem; font-weight: 650; }
 
-input, button { font: inherit; }
+input, select, button { font: inherit; }
 
-input {
+input, select {
     width: 100%;
     min-width: 0;
     min-height: 44px;
@@ -187,6 +187,28 @@ summary { cursor: pointer; }
 }
 
 .notice p { margin-top: 6px; }
+
+.notice-success {
+    margin: 0 0 16px;
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.reservation-form {
+    display: grid;
+    gap: 16px;
+    padding: clamp(16px, 3vw, 28px);
+}
+
+.reservation-form button { justify-self: start; }
+
+.field-error {
+    margin: 0;
+    color: #8a351c;
+    font-size: .875rem;
+}
+
+ul.field-error { padding-left: 20px; }
 
 .table-scroll { overflow-x: auto; }
 

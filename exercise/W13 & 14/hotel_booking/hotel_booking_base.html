@@ -11,6 +11,7 @@
         <div class="shell header-inner">
             <a class="site-name" href="{{ url_for('index') }}">Hotel Booking</a>
             <nav aria-label="Booking tools">
+                <a href="{{ url_for('create_booking') }}"{% if request.endpoint == 'create_booking' %} aria-current="page"{% endif %}>Book a room</a>
                 <a href="{{ url_for('index') }}"{% if request.endpoint == 'index' %} aria-current="page"{% endif %}>Booking status</a>
                 <a href="{{ url_for('admin') }}"{% if request.endpoint == 'admin' %} aria-current="page"{% endif %}>Admin search</a>
             </nav>

@@ -5,10 +5,14 @@
     <h1>Check your booking</h1>
     <p class="intro">Enter your booking ID to see your room and stay dates.</p>
 
+    {% for message in get_flashed_messages() %}
+        <p class="notice notice-success" role="status">{{ message }}</p>
+    {% endfor %}
+
     <form class="panel guest-form" method="get" action="{{ url_for('index') }}">
         <div class="field">
             <label for="booking_id">Booking ID</label>
-            <input id="booking_id" name="booking_id" type="text" inputmode="numeric" pattern="[0-9]+"
+            <input id="booking_id" name="booking_id" type="text" autocomplete="off" placeholder="13 or B-1"
                    value="{{ booking_id | default('') }}" required>
         </div>
         <button type="submit">Check booking</button>
@@ -44,6 +48,12 @@
                         <dt>Nights</dt>
                         <dd>{{ (booking.check_out_date - booking.check_in_date).days }}</dd>
                     </div>
+                    {% if booking.total_price is not none %}
+                        <div>
+                            <dt>Total price</dt>
+                            <dd>NT${{ '{:,.2f}'.format(booking.total_price) }}</dd>
+                        </div>
+                    {% endif %}
                 </dl>
             </details>
         </section>
